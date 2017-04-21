@@ -14,9 +14,9 @@ Below is a port of this work on a recent version of QEMU adding a couple of new 
 
 * to clone the updated QEMU tree and compile :
 
-    https://github.com/legoater/qemu/tree/powernv-ipmi-2.8	(stable branch on 2.8)
+    https://github.com/legoater/qemu/tree/powernv-ipmi-2.9	(stable branch on 2.9)
 
-    https://github.com/legoater/qemu/tree/powernv-ipmi-2.9	(wip branch)
+    https://github.com/legoater/qemu/tree/powernv-2.10		(wip branch for PHB3 support)
 
 * to boot, get a skiroot kernel and rootfs. You can find them on the OpenPOWER build site :
 
@@ -37,7 +37,6 @@ qemu-system-ppc64 -m 2G -machine powernv,accel=tcg -cpu POWER8 \
 	-device isa-ipmi-bt,bmc=bmc0,irq=10 \
 	-kernel ./zImage.epapr  \
 	-initrd ./rootfs.cpio.xz \
-	-bios ./skiboot.lid \
 	-nographic -nodefaults
 ```
   The files [palmetto-SDR.bin](http://www.kaod.org/openpower/qemu/palmetto-SDR.bin) and [palmetto-FRU.bin](http://www.kaod.org/openpower/qemu/palmetto-FRU.bin) define a Sensor Data Record repository and a Field  Replaceable  Unit inventory for the BMC simulator used in qemu.
