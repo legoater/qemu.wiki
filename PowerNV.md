@@ -16,7 +16,7 @@ Below is a port of this work on a recent version of QEMU adding PHB3.
 
     https://github.com/legoater/qemu/tree/powernv-2.12	(stable branch with PHB3)
 
-    https://github.com/legoater/qemu/tree/powernv-2.13	(wip branch + power9)
+    https://github.com/legoater/qemu/tree/powernv-3.0	(wip branch + power9)
 
 * to boot, get a skiroot kernel and rootfs. You can find them on the OpenPOWER build site :
 
@@ -74,4 +74,10 @@ qemu-system-ppc64 -m 2G -machine powernv \
     model	: IBM PowerNV (emulated by qemu)
     machine	: PowerNV IBM PowerNV (emulated by qemu)
     firmware	: OPAL v3
+```
+
+* to add a PNOR file to the QEMU machine, use a mtd drive : 
+
+```
+-drive file=,/palmetto.pnor,format=raw,if=mtd
 ```
