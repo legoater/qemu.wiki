@@ -79,5 +79,5 @@ qemu-system-ppc64 -m 2G -machine powernv \
 * to add a PNOR file to the QEMU machine, use a mtd drive : 
 
 ```
--drive file=,/palmetto.pnor,format=raw,if=mtd
+-drive file=./palmetto.pnor,format=raw,if=mtd
 ```
