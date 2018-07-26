@@ -1,3 +1,5 @@
+# Quick how to run a PowerNV QEMU guest
+
 Some years ago, Benjamin Herrenschmidt pushed a QEMU tree on github 
 
 https://github.com/ozbenh/qemu/
@@ -12,19 +14,25 @@ component of OPAL, as a part of a regression testsuite. It is also quite useful 
 
 Below is a port of this work on a recent version of QEMU adding PHB3.
 
-* to clone the updated QEMU tree and compile :
+### GitHub branches 
+
+clone and compile :
 
     https://github.com/legoater/qemu/tree/powernv-2.12	(stable branch with PHB3)
 
     https://github.com/legoater/qemu/tree/powernv-3.0	(wip branch + power9)
 
-* to boot, get a skiroot kernel and rootfs. You can find them on the OpenPOWER build site :
+### Firmware images
+
+to boot, get a skiroot kernel and rootfs. You can find them on the OpenPOWER build site :
 
     https://openpower.xyz/job/openpower-op-build/distro=ubuntu,target=palmetto/lastSuccessfulBuild/artifact/images/
 
-  or use these [zImage.epapr](http://www.kaod.org/openpower/qemu/zImage.epapr) and [rootfs.cpio.xz](http://www.kaod.org/openpower/qemu/rootfs.cpio.xz) files.
+or use these OpenPOWER palmetto v1.20 images [zImage.epapr](http://www.kaod.org/openpower/qemu/zImage.epapr) and [rootfs.cpio.xz](http://www.kaod.org/openpower/qemu/rootfs.cpio.xz) files.
 
-* run with :
+### Running QEMU
+
+on branch ```powernv-2.12```, the PHB3 model provides a default PCI layout and you can simply use :
 
 ```
 drive=./fedora28-ppc64le.qcow2
@@ -59,24 +67,47 @@ qemu-system-ppc64 -m 2G -machine powernv \
     -global virtio-blk-pci.disable-modern=false
 ```
 
-* then just log on : 
-
+On branch ```powernv-3.0```, things are little more complex because the PHPB3 model got a serious refresh to fit QEMU's best practices. Two PHBs are initialized per chip but no default PCI layout is provided (This is to be compatible with libvirt). PCI devices can be added on any of the available PCI busses using command line options such as :
 ```
-    $ ssh -p 20022 root@localhost
-    
-    root@pnv:~# cat /proc/cpuinfo 
-    processor	: 0
-    cpu	: POWER8 (raw), altivec supported
-    clock	: 1000.000000MHz
-    revision	: 2.0 (pvr 004d 0200)
-    timebase	: 512000000
-    platform	: PowerNV
-    model	: IBM PowerNV (emulated by qemu)
-    machine	: PowerNV IBM PowerNV (emulated by qemu)
-    firmware	: OPAL v3
+  -device e1000,netdev=net0,mac=C0:FF:EE:00:00:02,bus=pci.0,addr=0x2
+  -netdev bridge,id=net0,helper=/usr/libexec/qemu-bridge-helper,br=virbr0,id=hostnet0
+
+  -device megasas,id=scsi0,bus=pci.0,addr=0x1
+  -drive file=$disk,if=none,id=drive-scsi0-0-0-0,format=qcow2,cache=none
+  -device scsi-hd,bus=scsi0.0,channel=0,scsi-id=0,lun=0,drive=drive-scsi0-0-0-0,id=scsi0-0-0-0,bootindex=2
 ```
 
-* to add a PNOR file to the QEMU machine, use a mtd drive : 
+Here is a full example with two different storage controllers on different PHBs, each with a disk, and also an extra PHB defined on the command line : 
+   
+```
+qemu-system-ppc64 -m 2G -machine powernv \
+  -cpu POWER8 -smp 2,cores=2,threads=1 -accel tcg,thread=multi \
+  -kernel ./zImage.epapr -initrd ./rootfs.cpio.xz -bios ./skiboot.lid \
+  \
+  -device megasas,id=scsi0,bus=pci.0,addr=0x1 \
+  -drive file=./rhel7-ppc64le.qcow2,if=none,id=drive-scsi0-0-0-0,format=qcow2,cache=none -device scsi-hd,bus=scsi0.0,channel=0,scsi-id=0,lun=0,drive=drive-scsi0-0-0-0,id=scsi0-0-0-0,bootindex=2 \
+  \
+  -device ich9-ahci,id=sata0,bus=pci.1,addr=0x1 \
+  -drive file=./ubuntu-ppc64le.qcow2,if=none,id=drive0,format=qcow2,cache=none \
+  -device ide-hd,bus=sata0.0,unit=0,drive=drive0,id=ide,bootindex=1 \
+  -device e1000,netdev=net0,mac=C0:FF:EE:00:00:02,bus=pci.1,addr=0x2 \
+  -netdev bridge,helper=/usr/libexec/qemu-bridge-helper,br=virbr0,id=net0 \
+  -device nec-usb-xhci,bus=pci.1,addr=0x7 \
+  \
+  -device ipmi-bmc-sim,sdrfile=./palmetto-SDR.bin,fruareasize=256,frudatafile=./palmetto-FRU.bin,id=bmc0 \
+  -device isa-ipmi-bt,bmc=bmc0,irq=10 \
+  \
+  -drive file=./palmetto.pnor,format=raw,if=mtd \
+  \
+  -device pnv-phb3,chip-id=0,index=2,id=phb-0.2
+  \
+  -serial mon:stdio -nographic -nodefaults
+
+```
+
+### NVRAM 
+
+Models for the SIO and LPC2AHB device of the Aspeed SoC were recently plugged into the PowerNV machine, use a mtd drive to add a PNOR to the machine (and get a NVRAM) : 
 
 ```
 -drive file=./palmetto.pnor,format=raw,if=mtd
