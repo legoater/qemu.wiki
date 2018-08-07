@@ -12,7 +12,7 @@ guests, or simply as a host OS.
 The QEMU tree Benjamin has pushed is mostly used to test  [skiboot](http://github.com/open-power/skiboot), a
 component of OPAL, as a part of a regression testsuite. It is also quite useful for distro development, especially when you can't access real hardware to test your code on the host.
 
-Below is a port of this work on a recent version of QEMU adding PHB3.
+Below is a port of this work on a recent version of QEMU adding support for PHB3 (POWER8) and initial support for the POWER9 processor. 
 
 ### GitHub branches 
 
@@ -32,7 +32,9 @@ or use these OpenPOWER palmetto v1.20 images [zImage.epapr](http://www.kaod.org/
 
 ### Running QEMU
 
-on branch ```powernv-2.12```, the PHB3 model provides a default PCI layout and you can simply use :
+#### branch ```powernv-2.12``` 
+
+the PHB3 model provides a default PCI layout and you can simply use :
 
 ```
 drive=./fedora28-ppc64le.qcow2
@@ -67,41 +69,45 @@ qemu-system-ppc64 -m 2G -machine powernv \
     -global virtio-blk-pci.disable-modern=false
 ```
 
-On branch ```powernv-3.0```, things are little more complex because the PHPB3 model got a serious refresh to fit QEMU's best practices. Two PHBs are initialized per chip but no default PCI layout is provided (This is to be compatible with libvirt). PCI devices can be added on any of the available PCI busses using command line options such as :
+#### branch ```powernv-3.0``` 
+
+things are little more complex because the PHPB3 model got a serious refresh to fit QEMU's best practices. Three PHBs are initialized per chip but no default PCI layout is provided (This is to be compatible with libvirt). One PCI device can be added on any of the available PCIe slots using command line options such as :
 ```
-  -device e1000,netdev=net0,mac=C0:FF:EE:00:00:02,bus=pci.0,addr=0x2
+  -device e1000,netdev=net0,mac=C0:FF:EE:00:00:02,bus=pcie.0,addr=0x0
   -netdev bridge,id=net0,helper=/usr/libexec/qemu-bridge-helper,br=virbr0,id=hostnet0
 
-  -device megasas,id=scsi0,bus=pci.0,addr=0x1
+  -device megasas,id=scsi0,bus=pcie.0,addr=0x0
   -drive file=$disk,if=none,id=drive-scsi0-0-0-0,format=qcow2,cache=none
   -device scsi-hd,bus=scsi0.0,channel=0,scsi-id=0,lun=0,drive=drive-scsi0-0-0-0,id=scsi0-0-0-0,bootindex=2
 ```
 
-Here is a full example with two different storage controllers on different PHBs, each with a disk, and also an extra PHB defined on the command line : 
+Here is a full example with two different storage controllers on different PHBs, each with a disk, the second PHB is empty :
    
-```
+``` 
 qemu-system-ppc64 -m 2G -machine powernv \
   -cpu POWER8 -smp 2,cores=2,threads=1 -accel tcg,thread=multi \
   -kernel ./zImage.epapr -initrd ./rootfs.cpio.xz -bios ./skiboot.lid \
   \
-  -device megasas,id=scsi0,bus=pci.0,addr=0x1 \
-  -drive file=./rhel7-ppc64le.qcow2,if=none,id=drive-scsi0-0-0-0,format=qcow2,cache=none -device scsi-hd,bus=scsi0.0,channel=0,scsi-id=0,lun=0,drive=drive-scsi0-0-0-0,id=scsi0-0-0-0,bootindex=2 \
+  -device megasas,id=scsi0,bus=pcie.0,addr=0x0 \
+  -drive file=./rhel7-ppc64le.qcow2,if=none,id=drive-scsi0-0-0-0,format=qcow2,cache=none \
+  -device scsi-hd,bus=scsi0.0,channel=0,scsi-id=0,lun=0,drive=drive-scsi0-0-0-0,id=scsi0-0-0-0,bootindex=2 \
   \
-  -device ich9-ahci,id=sata0,bus=pci.1,addr=0x1 \
+  -device pcie-pci-bridge,id=pcie.3,bus=pcie.1,addr=0x0 \
+  \
+  -device ich9-ahci,id=sata0,bus=pcie.3,addr=0x1 \
   -drive file=./ubuntu-ppc64le.qcow2,if=none,id=drive0,format=qcow2,cache=none \
   -device ide-hd,bus=sata0.0,unit=0,drive=drive0,id=ide,bootindex=1 \
-  -device e1000,netdev=net0,mac=C0:FF:EE:00:00:02,bus=pci.1,addr=0x2 \
+  -device e1000,netdev=net0,mac=C0:FF:EE:00:00:02,bus=pcie.3,addr=0x2 \
   -netdev bridge,helper=/usr/libexec/qemu-bridge-helper,br=virbr0,id=net0 \
-  -device nec-usb-xhci,bus=pci.1,addr=0x7 \
+  -device nec-usb-xhci,bus=pcie.3,addr=0x7 \
   \
   -device ipmi-bmc-sim,sdrfile=./palmetto-SDR.bin,fruareasize=256,frudatafile=./palmetto-FRU.bin,id=bmc0 \
   -device isa-ipmi-bt,bmc=bmc0,irq=10 \
   \
   -drive file=./palmetto.pnor,format=raw,if=mtd \
   \
-  -device pnv-phb3,chip-id=0,index=2,id=phb-0.2
-  \
   -serial mon:stdio -nographic -nodefaults
+
 
 ```
 
