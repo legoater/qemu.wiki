@@ -1,77 +1,61 @@
 # Quick how to run a PowerNV QEMU guest
 
-Some years ago, Benjamin Herrenschmidt pushed a QEMU tree on github 
+PowerNV (as Non-Virtualized) is the "baremetal" platform using the OPAL firmware. It runs Linux on IBM and
+OpenPOWER systems and it can be used as an hypervisor OS, running KVM guests, or simply as a host OS.
 
-https://github.com/ozbenh/qemu/
+This QEMU machine is mostly used to develop [skiboot](http://github.com/open-power/skiboot), a
+component of OPAL, and is also part of a non-regression testsuite. It is used for distro development, especially when you can't access real hardware to test your code on the host.
 
-adding a new PowerPC platform. PowerNV (as Non-Virtualized) is the
-"baremetal" platform using the OPAL firmware. It runs Linux on IBM and
-Open Power systems and it can be used as an hypervisor OS, running KVM
-guests, or simply as a host OS.
-
-The QEMU tree Benjamin has pushed is mostly used to test  [skiboot](http://github.com/open-power/skiboot), a
-component of OPAL, as a part of a regression testsuite. It is also quite useful for distro development, especially when you can't access real hardware to test your code on the host.
-
-Below is a port of this work on a recent version of QEMU adding support for PHB3 (POWER8) and initial support for the POWER9 processor. 
 
 ### GitHub branches 
 
 clone and compile :
 
-    https://github.com/legoater/qemu/tree/powernv-2.12	(stable branch with PHB3)
+    https://github.com/legoater/qemu/tree/powernv-3.0	(stable branch)
 
-    https://github.com/legoater/qemu/tree/powernv-3.0	(wip branch + power9)
+    https://github.com/legoater/qemu/tree/powernv-3.1	(next branch)
 
 ### Firmware images
 
-to boot, get a skiroot kernel and rootfs. You can find them on the OpenPOWER build site :
+to boot a P8, get the palmetto skiroot kernel and rootfs. You can find the [images](https://openpower.xyz/job/openpower/job/openpower-op-build/label=slave,target=palmetto/lastSuccessfulBuild/) on the OpenPOWER build site at :
 
-    https://openpower.xyz/job/openpower-op-build/distro=ubuntu,target=palmetto/lastSuccessfulBuild/artifact/images/
+    https://openpower.xyz/job/openpower/job/openpower-op-build/label=slave,target=palmetto/lastSuccessfulBuild/
 
 or use these OpenPOWER palmetto v1.20 images [zImage.epapr](http://www.kaod.org/openpower/qemu/zImage.epapr) and [rootfs.cpio.xz](http://www.kaod.org/openpower/qemu/rootfs.cpio.xz) files.
 
+For P9, grab the [witherspoon](https://openpower.xyz/job/openpower/job/openpower-op-build/label=slave,target=witherspoon/lastSuccessfulBuild/) images at : 
+
+    https://openpower.xyz/job/openpower/job/openpower-op-build/label=slave,target=witherspoon/lastSuccessfulBuild/
+
 ### Running QEMU
 
-#### branch ```powernv-2.12``` 
+#### Getting started
 
-the PHB3 model provides a default PCI layout and you can simply use :
-
+Here is a simple setup with one NIC :
 ```
-drive=./fedora28-ppc64le.qcow2
 qemu-system-ppc64 -m 2G -machine powernv \
         -cpu POWER8 -smp 2,cores=2,threads=1 -accel tcg,thread=multi \
-	-device virtio-net,netdev=netdev0,disable-modern=false \
-	-netdev user,id=netdev0,hostfwd=::20022-:22,hostname=pnv \
-	-device virtio-blk,drive=drive0,disable-modern=false \
-	-drive file=${drive},if=none,id=drive0 \
-	-device ipmi-bmc-sim,sdrfile=./palmetto-SDR.bin,fruareasize=256,frudatafile=./palmetto-FRU.bin,id=bmc0 \
-	-device isa-ipmi-bt,bmc=bmc0,irq=10 \
+	-device e1000,netdev=net0,mac=C0:FF:EE:00:00:02,bus=pcie.0,addr=0x0 \
+	-netdev user,id=net0,hostfwd=::20022-:22,hostname=pnv \
 	-kernel ./zImage.epapr  \
 	-initrd ./rootfs.cpio.xz \
-	-nographic -nodefaults
-```
-  The files [palmetto-SDR.bin](http://www.kaod.org/openpower/qemu/palmetto-SDR.bin) and [palmetto-FRU.bin](http://www.kaod.org/openpower/qemu/palmetto-FRU.bin) define a Sensor Data Record repository and a Field  Replaceable  Unit inventory for the BMC simulator used in QEMU.
-
-  NOTE about using virtio:
-
-  There's a bug (yet to investigate) that prevents virtio devices to
-  guess the endianness of the guest. As a consequence, legacy virtio
-  devices are always considered to run big-endian, but the skiroot
-  kernel runs little-endian, so the driver will fail.
-
-  The solution is to use virtio 1.0 devices because they always run
-  little-endian per specification. This is achieved with the
-  disable-modern=false property, that can be passed to any instance
-  of any virtio device type. It is also possible to pass this property
-  to all instances of a given class with:
-
-```
-    -global virtio-blk-pci.disable-modern=false
+	-nographic
 ```
 
-#### branch ```powernv-3.0``` 
+#### BMC simulator configuration
 
-things are little more complex because the PHPB3 model got a serious refresh to fit QEMU's best practices. Three PHBs are initialized per chip but no default PCI layout is provided (This is to be compatible with libvirt). One PCI device can be added on any of the available PCIe slots using command line options such as :
+OpenPOWER systems negotiate the shutdown and reboot with their BMC. To get that working under QEMU, you will need to add an IPMI BMC simulator using the BT interface : 
+
+``` 
+  -device ipmi-bmc-sim,sdrfile=./palmetto-SDR.bin,fruareasize=256,frudatafile=./palmetto-FRU.bin,id=bmc0 \
+  -device isa-ipmi-bt,bmc=bmc0,irq=10 \
+```
+
+The files [palmetto-SDR.bin](http://www.kaod.org/openpower/qemu/palmetto-SDR.bin) and [palmetto-FRU.bin](http://www.kaod.org/openpower/qemu/palmetto-FRU.bin) define a Sensor Data Record repository and a Field  Replaceable  Unit inventory for the BMC simulator used in QEMU. These are optional.
+
+#### Complex configuration
+
+Lately, the PHB (PCI Host Bridge) model got a serious refresh to fit QEMU's best practices. Three PHBs are initialized per chip but no default PCI layout is provided (This is to be compatible with libvirt). One PCI device can be added on any of the available PCIe slots using command line options such as :
 ```
   -device e1000,netdev=net0,mac=C0:FF:EE:00:00:02,bus=pcie.0,addr=0x0
   -netdev bridge,id=net0,helper=/usr/libexec/qemu-bridge-helper,br=virbr0,id=hostnet0
