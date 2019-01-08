@@ -102,3 +102,7 @@ Models for the SIO and LPC2AHB device of the Aspeed SoC were recently plugged in
 ```
 -drive file=./palmetto.pnor,format=raw,if=mtd
 ```
+
+## Contacts
+
+Please send questions, comments, patches to the QEMU PPC devel list <qemu-ppc@nongnu.org>, the QEMU devel list <qemu-devel@nongnu.org> and Cédric Le Goater <clg@kaod.org> 
