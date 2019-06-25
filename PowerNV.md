@@ -11,9 +11,9 @@ component of OPAL, and is also part of a non-regression testsuite. It is used fo
 
 clone and compile :
 
-    https://github.com/legoater/qemu/tree/powernv-3.1	(stable branch)
+    https://github.com/legoater/qemu/tree/powernv-4.0	(stable branch)
 
-    https://github.com/legoater/qemu/tree/powernv-4.0	(next branch)
+    https://github.com/legoater/qemu/tree/powernv-4.1	(next branch)
 
 ### Firmware images
 
