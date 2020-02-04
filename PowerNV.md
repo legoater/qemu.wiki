@@ -17,7 +17,7 @@ Clone and compile :
 
 To boot a POWER9 machine, get the witherspoon skiroot kernel and rootfs. You can find the [witherspoon](https://openpower.xyz/job/openpower/job/openpower-op-build/label=slave,target=witherspoon/lastSuccessfulBuild/) file images on the OpenPOWER build site at :
 
-    https://openpower.xyz/job/openpower/job/openpower-op-build/label=slave,target=witherspoo/lastSuccessfulBuild/
+    https://openpower.xyz/job/openpower/job/openpower-op-build/label=slave,target=witherspoon/lastSuccessfulBuild/
 
 For POWER8, use the [palmetto](https://openpower.xyz/job/openpower/job/openpower-op-build/label=slave,target=palmetto/lastSuccessfulBuild/) file images at : 
 
