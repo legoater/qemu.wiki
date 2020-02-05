@@ -10,8 +10,8 @@ The QEMU PowerNV machine is mostly used to develop [skiboot](http://github.com/o
 
 Clone and compile :
 
-    git://git.qemu.org/qemu.git (stable branch)
-    https://github.com/legoater/qemu/tree/powernv-5.0	(dev branch)
+    git://git.qemu.org/qemu.git (stable)
+    https://github.com/legoater/qemu/tree/powernv-5.0	(dev)
 
 ### Firmware images
 
@@ -38,7 +38,7 @@ qemu-system-ppc64 -m 2G -machine powernv9 -smp 2,cores=2,threads=1 -accel tcg,th
 ```
 and a SATA disk :
 ```
-  -device ich9-ahci,id=sata0,bus=pcie.1,addr=0x1 \
+  -device ich9-ahci,id=sata0,bus=pcie.1,addr=0x0 \
   -drive file=./ubuntu-ppc64le.qcow2,if=none,id=drive0,format=qcow2,cache=none \
   -device ide-hd,bus=sata0.0,unit=0,drive=drive0,id=ide,bootindex=1 \
 ```
