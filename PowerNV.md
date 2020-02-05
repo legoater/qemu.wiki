@@ -10,7 +10,7 @@ The QEMU PowerNV machine is mostly used to develop [skiboot](http://github.com/o
 
 Clone and compile :
 
-    https://github.com/legoater/qemu/tree/powernv-4.2	(stable branch)
+    git://git.qemu.org/qemu.git (stable branch)
     https://github.com/legoater/qemu/tree/powernv-5.0	(dev branch)
 
 ### Firmware images
@@ -36,7 +36,12 @@ qemu-system-ppc64 -m 2G -machine powernv9 -smp 2,cores=2,threads=1 -accel tcg,th
 	-initrd ./rootfs.cpio.xz \
 	-nographic
 ```
-
+and a SATA disk :
+```
+  -device ich9-ahci,id=sata0,bus=pcie.1,addr=0x1 \
+  -drive file=./ubuntu-ppc64le.qcow2,if=none,id=drive0,format=qcow2,cache=none \
+  -device ide-hd,bus=sata0.0,unit=0,drive=drive0,id=ide,bootindex=1 \
+```
 #### Complex PCIe configuration
 
 Six PHBs are defined per chip (POWER9) but no default PCI layout is provided (to be compatible with libvirt). One PCI device can be added on any of the available PCIe slots using command line options such as :
