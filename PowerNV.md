@@ -74,9 +74,23 @@ qemu-system-ppc64 -m 2G -machine powernv9 -smp 2,cores=2,threads=1 -accel tcg,th
   -device nec-usb-xhci,bus=pcie.3,addr=0x7 \
   \
   -serial mon:stdio -nographic -nodefaults
+```
 
+You can also use VIRTIO devices : 
 
 ```
+  -drive file=./fedora-ppc64le.qcow2,if=none,snapshot=on,id=drive0 \
+  -device virtio-blk-pci,drive=drive0,id=blk0,bus=pcie.0 \
+  \
+  -netdev tap,helper=/usr/lib/qemu/qemu-bridge-helper,br=virbr0,id=netdev0 \
+  -device virtio-net-pci,netdev=netdev0,id=net0,bus=pcie.1 \
+  \
+  -fsdev local,id=fsdev0,path=$HOME,security_model=passthrough \
+  -device virtio-9p-pci,fsdev=fsdev0,mount_tag=host,bus=pcie.2
+``` 
+
+
+
 ### BMC simulator configuration
 
 OpenPOWER systems negotiate the shutdown and reboot with their BMC. The QEMU PowerNV machine embeds an IPMI BMC simulator using the BT interface and should offer the same power features.
@@ -88,6 +102,18 @@ Use a MTD drive to add a PNOR to the machine, and get a NVRAM :
 ```
 -drive file=./witherspoon.pnor,format=raw,if=mtd
 ```
+
+### Work in progress
+
+* Partition scoped radix translation for KVM guest
+* XIVE extensions. The model is far from complete. 
+* Support for new chips
+* Hostboot mode is starting to see light
+
+### CAVEATS
+
+* No support for multiple HW treads (SMT=1)
+* PowerNV has some issues with MTTCG
 
 ## Contacts
 
