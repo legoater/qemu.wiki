@@ -11,7 +11,7 @@ The QEMU PowerNV machine is mostly used to develop [skiboot](http://github.com/o
 Clone and compile :
 
     git://git.qemu.org/qemu.git (stable)
-    https://github.com/legoater/qemu/tree/powernv-5.0	(dev)
+    https://github.com/legoater/qemu/tree/powernv-5.1	(dev)
 
 ### Firmware images
 
@@ -73,7 +73,7 @@ qemu-system-ppc64 -m 2G -machine powernv9 -smp 2,cores=2,threads=1 -accel tcg,th
   -netdev bridge,helper=/usr/libexec/qemu-bridge-helper,br=virbr0,id=net0 \
   -device nec-usb-xhci,bus=pcie.3,addr=0x7 \
   \
-  -serial mon:stdio -nographic -nodefaults
+  -serial mon:stdio -nographic
 ```
 
 You can also use VIRTIO devices : 
@@ -88,12 +88,18 @@ You can also use VIRTIO devices :
   -fsdev local,id=fsdev0,path=$HOME,security_model=passthrough \
   -device virtio-9p-pci,fsdev=fsdev0,mount_tag=host,bus=pcie.2
 ``` 
+### Multi socket
 
-
+The number of sockets is deduced from the number of CPUs and the number of cores. ```-smp 2,cores=1``` will define a machine with 2 sockets of 1 core, whereas ```-smp 2,cores=2``` will define a machine with 1 socket of 2 cores.
 
 ### BMC simulator configuration
 
 OpenPOWER systems negotiate the shutdown and reboot with their BMC. The QEMU PowerNV machine embeds an IPMI BMC simulator using the BT interface and should offer the same power features.
+
+If you want to define your own BMC, use ```-nodefaults``` and specify one on the command line :
+```
+-device ipmi-bmc-sim,id=bmc0 -device isa-ipmi-bt,bmc=bmc0,irq=10
+```
 
 ### NVRAM 
 
@@ -102,18 +108,17 @@ Use a MTD drive to add a PNOR to the machine, and get a NVRAM :
 ```
 -drive file=./witherspoon.pnor,format=raw,if=mtd
 ```
-
+ 
 ### Work in progress
 
-* Partition scoped radix translation for KVM guest
-* XIVE extensions. The model is far from complete. 
-* Support for new chips
+* Support for new POWER chips
 * Hostboot mode is starting to see light
 
 ### CAVEATS
 
-* No support for multiple HW treads (SMT=1)
-* PowerNV has some issues with MTTCG
+* No support for multiple HW treads (SMT=1). Same as pseries.
+* PowerNV has some issues with MTTCG (possibly with idle states) but you can give it a try and tell me how it goes for you.
+* some CPU hangs when doing intensive I/Os. Use ```-smp 1``` in that case.
 
 ## Contacts
 
