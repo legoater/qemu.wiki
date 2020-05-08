@@ -117,8 +117,8 @@ Use a MTD drive to add a PNOR to the machine, and get a NVRAM :
 ### CAVEATS
 
 * No support for multiple HW treads (SMT=1). Same as pseries.
-* PowerNV has some issues with MTTCG (possibly with idle states) but you can give it a try and tell me how it goes for you.
-* some CPU hangs when doing intensive I/Os. Use ```-smp 1``` in that case.
+* CPU can hang when doing intensive I/Os. Use ```-append powersave=off``` in that case. 
+* PowerNV may have some issues with MTTCG (possibly with idle states again) but give it a try and tell me how it goes for you.
 
 ## Contacts
 
