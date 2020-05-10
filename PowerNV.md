@@ -90,7 +90,7 @@ You can also use VIRTIO devices :
 ``` 
 ### Multi socket
 
-The number of sockets is deduced from the number of CPUs and the number of cores. ```-smp 2,cores=1``` will define a machine with 2 sockets of 1 core, whereas ```-smp 2,cores=2``` will define a machine with 1 socket of 2 cores. ```-smp 8,cores=2```, 4 sockets of 2 cores. `
+The number of sockets is deduced from the number of CPUs and the number of cores. ```-smp 2,cores=1``` will define a machine with 2 sockets of 1 core, whereas ```-smp 2,cores=2``` will define a machine with 1 socket of 2 cores. ```-smp 8,cores=2```, 4 sockets of 2 cores.
 
 ### BMC simulator configuration
 
@@ -101,7 +101,7 @@ If you want to define your own BMC, use ```-nodefaults``` and specify one on the
 -device ipmi-bmc-sim,id=bmc0 -device isa-ipmi-bt,bmc=bmc0,irq=10
 ```
 
-The files [palmetto-SDR.bin](http://www.kaod.org/qemu/powernv/palmetto-SDR.bin) and [palmetto-FRU.bin](http://www.kaod.org/qemu/powernv/palmetto-FRU.bin) define a Sensor Data Record repository and a Field Replaceable Unit inventory for a palmetto BMC. They can be used with QEMU BMC.
+The files [palmetto-SDR.bin](http://www.kaod.org/qemu/powernv/palmetto-SDR.bin) and [palmetto-FRU.bin](http://www.kaod.org/qemu/powernv/palmetto-FRU.bin) define a Sensor Data Record repository and a Field Replaceable Unit inventory for a palmetto BMC. They can be used to extend the QEMU BMC simulator.
 ```
 -device ipmi-bmc-sim,sdrfile=./palmetto-SDR.bin,fruareasize=256,frudatafile=./palmetto-FRU.bin,id=bmc0 \
 	-device isa-ipmi-bt,bmc=bmc0,irq=10
