@@ -8,10 +8,14 @@ The QEMU PowerNV machine is mostly used to develop [skiboot](http://github.com/o
 
 ### GitHub branches 
 
-Clone and compile :
+Mainline QEMU has enough support to boot POWER8 and POWER9 machines with PCI.   
 
     git://git.qemu.org/qemu.git (stable)
-    https://github.com/legoater/qemu/tree/powernv-5.1	(dev)
+
+These local branches have extra models for POWER10 (XIVE2, PHB5), I2C master, NPU2 controller and can boot a machine directly from the PNOR.
+
+    https://github.com/legoater/qemu/tree/powernv-5.1	(stable)
+    https://github.com/legoater/qemu/tree/powernv-5.2	(dev)
 
 ### Firmware images
 
@@ -64,14 +68,14 @@ qemu-system-ppc64 -m 2G -machine powernv9 -smp 2,cores=2,threads=1 -accel tcg,th
   -drive file=./rhel7-ppc64le.qcow2,if=none,id=drive-scsi0-0-0-0,format=qcow2,cache=none \
   -device scsi-hd,bus=scsi0.0,channel=0,scsi-id=0,lun=0,drive=drive-scsi0-0-0-0,id=scsi0-0-0-0,bootindex=2 \
   \
-  -device pcie-pci-bridge,id=pcie.3,bus=pcie.1,addr=0x0 \
+  -device pcie-pci-bridge,id=bridge1,bus=pcie.1,addr=0x0 \
   \
-  -device ich9-ahci,id=sata0,bus=pcie.3,addr=0x1 \
+  -device ich9-ahci,id=sata0,bus=bridge1,addr=0x1 \
   -drive file=./ubuntu-ppc64le.qcow2,if=none,id=drive0,format=qcow2,cache=none \
   -device ide-hd,bus=sata0.0,unit=0,drive=drive0,id=ide,bootindex=1 \
-  -device e1000e,netdev=net0,mac=C0:FF:EE:00:00:02,bus=pcie.3,addr=0x2 \
+  -device e1000e,netdev=net0,mac=C0:FF:EE:00:00:02,bus=bridge1,addr=0x2 \
   -netdev bridge,helper=/usr/libexec/qemu-bridge-helper,br=virbr0,id=net0 \
-  -device nec-usb-xhci,bus=pcie.3,addr=0x7 \
+  -device nec-usb-xhci,bus=bridge1,addr=0x7 \
   \
   -serial mon:stdio -nographic
 ```
@@ -88,7 +92,7 @@ You can also use VIRTIO devices :
   -fsdev local,id=fsdev0,path=$HOME,security_model=passthrough \
   -device virtio-9p-pci,fsdev=fsdev0,mount_tag=host,bus=pcie.2
 ``` 
-### Multi socket
+### Multi sockets
 
 The number of sockets is deduced from the number of CPUs and the number of cores. ```-smp 2,cores=1``` will define a machine with 2 sockets of 1 core, whereas ```-smp 2,cores=2``` will define a machine with 1 socket of 2 cores. ```-smp 8,cores=2```, 4 sockets of 2 cores.
 
@@ -125,7 +129,6 @@ Use a MTD drive to add a PNOR to the machine, and get a NVRAM :
 
 * No support for multiple HW treads (SMT=1). Same as pseries.
 * CPU can hang when doing intensive I/Os. Use ```-append powersave=off``` in that case. 
-* PowerNV may have some issues with MTTCG (possibly with idle states again) but give it a try and tell me how it goes for you.
 
 ## Contacts
 
