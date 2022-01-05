@@ -1,8 +1,4 @@
-Get latest QEMU with : 
-
-  https://github.com/legoater/qemu/commits/ppc405
-
-Compile latest Linux (5.16-rc6) with ppc40x_defconfig plus these configs :
+Compile latest Linux (5.16-rc6) with `ppc40x_defconfig` plus these configs :
 
 ```
   CONFIG_MATH_EMULATION=y
