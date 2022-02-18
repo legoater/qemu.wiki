@@ -1,1 +1,0 @@
-The documentation of the QEMU [PowerNV](https://qemu.readthedocs.io/en/latest/system/ppc/powernv.html) machine has moved.
